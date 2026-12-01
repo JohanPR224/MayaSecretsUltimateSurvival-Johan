@@ -15,7 +15,18 @@ public class HabilidadTransformacion2D : MonoBehaviour
 
     void Update()
     {
-        if (dashDesbloqueado && (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) && canDash)
+        bool presionoDash = false;
+
+        if (ControlManager.Instance != null)
+        {
+            presionoDash = Input.GetKeyDown(ControlManager.Instance.Dash);
+        }
+        else
+        {
+            presionoDash = Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1);
+        }
+
+        if (dashDesbloqueado && presionoDash && canDash)
         {
             StartCoroutine(EjecutarDashConCooldown());
         }
@@ -39,8 +50,21 @@ public class HabilidadTransformacion2D : MonoBehaviour
 
     private void EjecutarTraslacion()
     {
-        float horizontal = Input.GetAxisRaw("Horizontal");
-        float vertical = Input.GetAxisRaw("Vertical");
+        float horizontal = 0f;
+        float vertical = 0f;
+
+        if (ControlManager.Instance != null)
+        {
+            if (Input.GetKey(ControlManager.Instance.Arriba)) vertical = 1f;
+            if (Input.GetKey(ControlManager.Instance.Abajo)) vertical = -1f;
+            if (Input.GetKey(ControlManager.Instance.Izquierda)) horizontal = -1f;
+            if (Input.GetKey(ControlManager.Instance.Derecha)) horizontal = 1f;
+        }
+        else
+        {
+            horizontal = Input.GetAxisRaw("Horizontal");
+            vertical = Input.GetAxisRaw("Vertical");
+        }
 
         Vector3 direccionEntrada = new Vector3(horizontal, vertical, 0f);
 

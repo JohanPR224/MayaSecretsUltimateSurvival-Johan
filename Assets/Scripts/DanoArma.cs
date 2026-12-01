@@ -14,6 +14,11 @@ public class DanoArma : MonoBehaviour
             if (scriptEnemigo != null)
             {
                 scriptEnemigo.TakeDamage(cantidadDano); 
+
+                if (LevelAudioManager.Instance != null)
+                {
+                    LevelAudioManager.Instance.ReproducirGolpeEnemigo();
+                }
             }
         }
     }

@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Logo_Averix.unity
+    guid: 5fe85772d6940e74f8b83ddd94fa2a9b
+  - enabled: 1
     path: Assets/Scenes/MainMenu.unity
     guid: 06c0dce7320989e4dba492746bb888f0
   - enabled: 1

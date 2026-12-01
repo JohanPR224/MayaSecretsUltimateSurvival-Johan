@@ -151,49 +151,55 @@ public class PlayerController : MonoBehaviour
         }
     }
     public void TakeDamage(float amount)
-{
-    if (isDead || invulnerabilityTimer > 0f) return;
-
-    invulnerabilityTimer = invulnerabilityDuration;
-
-    // Disparar sacudida de pantalla
-    if (CameraFollow.Instance != null)
     {
-        CameraFollow.Instance.TriggerShake(shakeDuration, shakeMagnitude);
-    }
+        if (isDead || invulnerabilityTimer > 0f) return;
 
-    currentHealth -= amount;
-    if (currentHealth < 0f) currentHealth = 0f;
+        invulnerabilityTimer = invulnerabilityDuration;
 
-    // 1. Actualizar barra antigua (Slider) si sigue presente
-    if (healthSlider != null)
-    {
-        healthSlider.value = currentHealth;
-
-        if (healthSlider.fillRect != null)
+        // Reproducir sonido de daño al jugador
+        if (LevelAudioManager.Instance != null)
         {
-            healthSlider.fillRect.gameObject.SetActive(currentHealth > 0f);
+            LevelAudioManager.Instance.ReproducirDanoJugador();
+        }
+
+        // Disparar sacudida de pantalla
+        if (CameraFollow.Instance != null)
+        {
+            CameraFollow.Instance.TriggerShake(shakeDuration, shakeMagnitude);
+        }
+
+        currentHealth -= amount;
+        if (currentHealth < 0f) currentHealth = 0f;
+
+        // 1. Actualizar barra antigua (Slider) si sigue presente
+        if (healthSlider != null)
+        {
+            healthSlider.value = currentHealth;
+
+            if (healthSlider.fillRect != null)
+            {
+                healthSlider.fillRect.gameObject.SetActive(currentHealth > 0f);
+            }
+        }
+
+        // 2. Actualizar franja roja en el marco de piedra maya
+        if (hpFillImage != null)
+        {
+            hpFillImage.fillAmount = currentHealth / maxHealth;
+        }
+
+        // Parpadeo rojo visual
+        if (spriteRenderer != null)
+        {
+            if (flashCoroutine != null) StopCoroutine(flashCoroutine);
+            flashCoroutine = StartCoroutine(DamageFlash());
+        }
+
+        if (currentHealth <= 0f)
+        {
+            Die();
         }
     }
-
-    // 2. Actualizar franja roja en el marco de piedra maya
-    if (hpFillImage != null)
-    {
-        hpFillImage.fillAmount = currentHealth / maxHealth;
-    }
-
-    // Parpadeo rojo visual
-    if (spriteRenderer != null)
-    {
-        if (flashCoroutine != null) StopCoroutine(flashCoroutine);
-        flashCoroutine = StartCoroutine(DamageFlash());
-    }
-
-    if (currentHealth <= 0f)
-    {
-        Die();
-    }
-}
 
     private IEnumerator DamageFlash()
     {

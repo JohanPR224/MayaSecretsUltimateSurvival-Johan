@@ -12,6 +12,10 @@ public class PlayerHealth : MonoBehaviour
     [SerializeField] private Image hpFillImage;   
     [SerializeField] private GameOverManager gameOverManager;
 
+    [Header("Audio de Daño (Respaldo Directo)")]
+    [SerializeField] private AudioClip clipDanoDirecto;
+    private AudioSource playerAudioSource;
+
     [Header("Efectos al recibir daño (Invulnerabilidad)")]
     [SerializeField] private float invulnerabilityDuration = 0.5f;
     private float invulnerabilityTimer = 0f;
@@ -21,7 +25,14 @@ public class PlayerHealth : MonoBehaviour
     {
         currentHealth = maxHealth;
 
-        // BÚSQUEDA AUTOMÁTICA: Si la barra verde no se asignó en el Inspector, la encuentra por su nombre
+        playerAudioSource = GetComponent<AudioSource>();
+        if (playerAudioSource == null)
+        {
+            playerAudioSource = gameObject.AddComponent<AudioSource>();
+        }
+        playerAudioSource.playOnAwake = false;
+        playerAudioSource.spatialBlend = 0f;
+
         if (hpFillImage == null)
         {
             GameObject barraUI = GameObject.Find("HP_Fill");
@@ -54,6 +65,19 @@ public class PlayerHealth : MonoBehaviour
         currentHealth -= damage;
         invulnerabilityTimer = invulnerabilityDuration;
 
+        // 1. Reproducción directa desde el Player (infalible)
+        if (clipDanoDirecto != null && playerAudioSource != null)
+        {
+            float vol = PlayerPrefs.GetFloat("SFXVolume", 0.8f);
+            playerAudioSource.volume = vol > 0.01f ? vol : 0.8f;
+            playerAudioSource.PlayOneShot(clipDanoDirecto);
+        }
+        // 2. Si no se asignó directo, usa LevelAudioManager
+        else if (LevelAudioManager.Instance != null)
+        {
+            LevelAudioManager.Instance.ReproducirDanoJugador();
+        }
+
         if (CameraFollow.Instance != null)
         {
             CameraFollow.Instance.TriggerShake(0.2f, 0.4f);
@@ -71,26 +95,19 @@ public class PlayerHealth : MonoBehaviour
     {
         if (isDead) return;
 
-        // Suma la vida sin pasarse del máximo
         currentHealth = Mathf.Min(currentHealth + amount, maxHealth);
-        
-        // Fuerza la actualización de la UI en este exacto instante
         ActualizarInterfazUI();
-
-        // Notifica al PlayerController por si él también intenta controlar la barra
         SendMessage("UpdateUI", SendMessageOptions.DontRequireReceiver);
     }
 
     public void ActualizarInterfazUI()
     {
-        // Seguro de vida: si la imagen se desvinculó en plena ejecución, la vuelve a buscar
         if (hpFillImage == null)
         {
             GameObject barraUI = GameObject.Find("HP_Fill");
             if (barraUI != null) hpFillImage = barraUI.GetComponent<Image>();
         }
 
-        // Actualiza el relleno verde directamente
         if (hpFillImage != null)
         {
             hpFillImage.fillAmount = currentHealth / maxHealth;

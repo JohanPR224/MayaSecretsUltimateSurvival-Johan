@@ -2,19 +2,20 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro; // Si usas TextMeshPro para los textos de los botones
+using TMPro;
 
 public class ControlManager : MonoBehaviour
 {
     public static ControlManager Instance;
 
-    // Diccionario con las acciones y sus teclas asignadas
+    // Acciones y sus teclas asignadas
     public KeyCode Arriba { get; private set; }
     public KeyCode Abajo { get; private set; }
     public KeyCode Izquierda { get; private set; }
     public KeyCode Derecha { get; private set; }
     public KeyCode Atacar { get; private set; }
     public KeyCode Interactuar { get; private set; }
+    public KeyCode Dash { get; private set; }
 
     [Header("Textos de los Botones en la UI")]
     public TMP_Text txtArriba;
@@ -23,6 +24,7 @@ public class ControlManager : MonoBehaviour
     public TMP_Text txtDerecha;
     public TMP_Text txtAtacar;
     public TMP_Text txtInteractuar;
+    public TMP_Text txtDash;
 
     private bool esperandoTecla = false;
     private string accionActual = "";
@@ -32,7 +34,7 @@ public class ControlManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
-            DontDestroyOnLoad(gameObject); // Persiste al cambiar a la escena del juego
+            DontDestroyOnLoad(gameObject);
             CargarControles();
         }
         else
@@ -54,9 +56,9 @@ public class ControlManager : MonoBehaviour
         Derecha = (KeyCode)System.Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Derecha", "D"));
         Atacar = (KeyCode)System.Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Atacar", "Space"));
         Interactuar = (KeyCode)System.Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Interactuar", "E"));
+        Dash = (KeyCode)System.Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Dash", "LeftShift"));
     }
 
-    // Este método se asigna al evento OnClick() de cada botón en el Canvas
     public void IniciarReasignacion(string nombreAccion)
     {
         if (!esperandoTecla)
@@ -71,12 +73,10 @@ public class ControlManager : MonoBehaviour
     {
         if (esperandoTecla)
         {
-            // Detecta cualquier tecla presionada en el teclado
             foreach (KeyCode kcode in Enum.GetValues(typeof(KeyCode)))
             {
                 if (Input.GetKeyDown(kcode))
                 {
-                    // Ignorar clics del mouse si solo quieres teclado (opcional)
                     if (kcode.ToString().Contains("Mouse")) return;
 
                     AsignarNuevaTecla(accionActual, kcode);
@@ -98,6 +98,7 @@ public class ControlManager : MonoBehaviour
             case "Derecha": Derecha = nuevaTecla; PlayerPrefs.SetString("Key_Derecha", nuevaTecla.ToString()); break;
             case "Atacar": Atacar = nuevaTecla; PlayerPrefs.SetString("Key_Atacar", nuevaTecla.ToString()); break;
             case "Interactuar": Interactuar = nuevaTecla; PlayerPrefs.SetString("Key_Interactuar", nuevaTecla.ToString()); break;
+            case "Dash": Dash = nuevaTecla; PlayerPrefs.SetString("Key_Dash", nuevaTecla.ToString()); break;
         }
         PlayerPrefs.Save();
     }
@@ -113,6 +114,7 @@ public class ControlManager : MonoBehaviour
             case "Derecha": if (txtDerecha) txtDerecha.text = msg; break;
             case "Atacar": if (txtAtacar) txtAtacar.text = msg; break;
             case "Interactuar": if (txtInteractuar) txtInteractuar.text = msg; break;
+            case "Dash": if (txtDash) txtDash.text = msg; break;
         }
     }
 
@@ -124,6 +126,7 @@ public class ControlManager : MonoBehaviour
         if (txtDerecha) txtDerecha.text = Derecha.ToString();
         if (txtAtacar) txtAtacar.text = Atacar.ToString();
         if (txtInteractuar) txtInteractuar.text = Interactuar.ToString();
+        if (txtDash) txtDash.text = Dash.ToString();
     }
 
     public void RestablecerPorDefecto()
@@ -134,6 +137,7 @@ public class ControlManager : MonoBehaviour
         PlayerPrefs.DeleteKey("Key_Derecha");
         PlayerPrefs.DeleteKey("Key_Atacar");
         PlayerPrefs.DeleteKey("Key_Interactuar");
+        PlayerPrefs.DeleteKey("Key_Dash");
         CargarControles();
         ActualizarTextosUI();
     }

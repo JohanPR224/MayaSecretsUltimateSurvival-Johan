@@ -1526,7 +1526,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &496401343
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2477,7 +2477,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "SOBREVIVE A TODAS LAS OLEADAS PARA PASAR AL SIGUIENTE NIVEL\n\xA1\xA1BUENA SUERTE!!"
+  m_text: "SOBREVIVE A TODAS LAS OLEADAS PARA COMPLETAR EL NIVEL\n\xA1\xA1BUENA SUERTE!!"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9441f0672d4d82c43a4423dad643f6d5, type: 2}
   m_sharedMaterial: {fileID: 5788246673862630379, guid: 9441f0672d4d82c43a4423dad643f6d5, type: 2}
@@ -2852,7 +2852,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 0.8
   m_Pitch: 1
   Loop: 1
@@ -2964,6 +2964,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a2dd84571805f24f88e41b8c3d17122, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelAudioManager
+  panelMensajeInicial: {fileID: 278966275}
+  musicaMensajeInicial: {fileID: 8300000, guid: 235dfe32758b94f4ca0260ee61b17362, type: 3}
+  musicaCombateNivel: {fileID: 8300000, guid: ef630ea7038836f4193e85cb5e9e20a3, type: 3}
+  clipGolpeEnemigo: {fileID: 8300000, guid: 9964fdaa4af1a5d428f070ccfba22b91, type: 3}
+  clipEnemigoAtacando: {fileID: 8300000, guid: 0998db928628b264aa0a93801bbb5792, type: 3}
+  clipDanoJugador: {fileID: 8300000, guid: 2f22f5b6b1ae21545b7d1e6642867cb7, type: 3}
 --- !u!1 &952582594
 GameObject:
   m_ObjectHideFlags: 0
@@ -3362,7 +3368,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 160, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 200, y: 110}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &974058322
@@ -6888,7 +6894,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\xA1NIVEL 1 COMPLETADO!"
+  m_text: "\xA1NIVEL COMPLETADO!"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 9441f0672d4d82c43a4423dad643f6d5, type: 2}
   m_sharedMaterial: {fileID: 5788246673862630379, guid: 9441f0672d4d82c43a4423dad643f6d5, type: 2}
