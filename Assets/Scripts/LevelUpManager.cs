@@ -50,14 +50,12 @@ public class LevelUpManager : MonoBehaviour
 
     public void MostrarPantallaSeleccion()
     {
-        // Si ya no quedan habilidades en la lista, no muestra la ventana
         if (listaHabilidades.Count == 0)
         {
             Debug.Log("¡Todas las habilidades han sido desbloqueadas!");
             return;
         }
 
-        // Si solo queda 1 habilidad disponible, muestra esa en ambas tarjetas o deshabilita la segunda
         if (listaHabilidades.Count == 1)
         {
             habilidadElegida1 = listaHabilidades[0];
@@ -70,7 +68,6 @@ public class LevelUpManager : MonoBehaviour
         {
             if (botonSeleccionar2 != null) botonSeleccionar2.interactable = true;
 
-            // Elegir 2 habilidades aleatorias sin repetir
             int index1 = Random.Range(0, listaHabilidades.Count);
             int index2 = Random.Range(0, listaHabilidades.Count);
 
@@ -93,6 +90,19 @@ public class LevelUpManager : MonoBehaviour
         }
     }
 
+    public void AplicarHabilidadesGuardadas(List<string> idsDesbloqueadas)
+    {
+        foreach (string id in idsDesbloqueadas)
+        {
+            DatosHabilidad encontrada = listaHabilidades.Find(h => h != null && h.idHabilidad == id);
+            if (encontrada != null)
+            {
+                AgregarIconoAlHUD(encontrada.icono);
+                listaHabilidades.Remove(encontrada);
+            }
+        }
+    }
+
     private void ActualizarTarjetaUI(Image icono, TextMeshProUGUI titulo, TextMeshProUGUI desc, DatosHabilidad datos)
     {
         if (datos == null) return;
@@ -105,10 +115,8 @@ public class LevelUpManager : MonoBehaviour
     {
         if (habilidadSeleccionada == null) return;
 
-        // 1. Crear el icono dinámico en el HUD
         AgregarIconoAlHUD(habilidadSeleccionada.icono);
 
-        // 2. Ejecutar la lógica del jugador según la habilidad
         switch (habilidadSeleccionada.idHabilidad)
         {
             case "Dash":
@@ -116,33 +124,38 @@ public class LevelUpManager : MonoBehaviour
                 break;
 
             case "Aura":
-             AuraMagnetica aura = habilidadTransformacion.GetComponent<AuraMagnetica>();
-            if (aura != null)
-            {
-               aura.enabled = true; // Activa el comportamiento de atracción
-            }
+                if (habilidadTransformacion != null)
+                {
+                    AuraMagnetica aura = habilidadTransformacion.GetComponent<AuraMagnetica>();
+                    if (aura != null)
+                    {
+                        aura.enabled = true;
+                    }
+                }
                 Debug.Log("Habilidad Desbloqueada: Aura (Escalación / Atracción XP)");
                 break;
-                
+
             case "Rotacion":
-             HabilidadRotacion rotacion = habilidadTransformacion.GetComponent<HabilidadRotacion>();
-            if (rotacion != null)
-            {
-                rotacion.enabled = true; 
-            }
+                if (habilidadTransformacion != null)
+                {
+                    HabilidadRotacion rotacion = habilidadTransformacion.GetComponent<HabilidadRotacion>();
+                    if (rotacion != null)
+                    {
+                        rotacion.enabled = true;
+                    }
+                }
                 Debug.Log("Habilidad Desbloqueada: Armas Orbitales");
                 break;
-            
+
             case "Transformacion":
-             if (habilidadLanzaCeiba != null)
-            {
-               habilidadLanzaCeiba.Desbloquear();
-            }
-             Debug.Log("Habilidad Desbloqueada: La Lanza de la Ceiba");
-             break;
+                if (habilidadLanzaCeiba != null)
+                {
+                    habilidadLanzaCeiba.Desbloquear();
+                }
+                Debug.Log("Habilidad Desbloqueada: La Lanza de la Ceiba");
+                break;
         }
 
-        // 3. REMOVER la habilidad elegida de la lista para que NUNCA vuelva a salir
         listaHabilidades.Remove(habilidadSeleccionada);
 
         CerrarPantallaSeleccion();

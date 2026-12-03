@@ -1,6 +1,6 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement; // Necesario para cambiar de escena
+using UnityEngine.SceneManagement;
 using TMPro;
 
 public class WaveManager : MonoBehaviour
@@ -24,24 +24,35 @@ public class WaveManager : MonoBehaviour
     [SerializeField] private GameObject waveCounterPanel;
     [SerializeField] private TextMeshProUGUI waveCounterHUDText;
 
-    [Header("Referencias UI - Nivel Completado")]
-    [Tooltip("Arrastra aquí el panel UI de Nivel Completado")]
+    [Header("Fin de Nivel / Pantalla Final")]
+    [Tooltip("Déjalo marcado en Nivel2 para mostrar la Pantalla Final al terminar todas las oleadas")]
+    [SerializeField] private bool esNivelFinal = true;
+    [SerializeField] private PantallaFinalManager pantallaFinalManager;
+    [Tooltip("Opcional: déjalo vacío o desactivado si pasas directo al siguiente nivel")]
     [SerializeField] private GameObject nivelCompletadoPanel;
-    [SerializeField] private string nombreSiguienteEscena = "PrototipoNivel2";
-    [SerializeField] private string nombreMenuPrincipal = "PantallaInicio"; 
+    [SerializeField] private bool pasarDirectoAlSiguienteNivel = true;
+    [SerializeField] private float retrasoCambioNivel = 1.5f;
+    [SerializeField] private string nombreSiguienteEscena = "Nivel2";
+    [SerializeField] private string nombreMenuPrincipal = "PantallaInicio";
 
     private int totalEnemiesThisWave;
     private int defeatedEnemies = 0;
     private bool waveActive = false;
+    private bool transicionandoNivel = false;
     private EnemySpawner spawner;
 
     public int CurrentWave => currentWave;
 
     void Start()
     {
+        Time.timeScale = 1f;
         spawner = FindFirstObjectByType<EnemySpawner>();
 
-        // Apagar paneles al iniciar la escena
+        if (pantallaFinalManager == null)
+        {
+            pantallaFinalManager = FindFirstObjectByType<PantallaFinalManager>(FindObjectsInactive.Include);
+        }
+
         if (waveAnnouncementPanel != null) waveAnnouncementPanel.SetActive(false);
         if (waveCounterPanel != null) waveCounterPanel.SetActive(false);
         if (nivelCompletadoPanel != null) nivelCompletadoPanel.SetActive(false);
@@ -65,7 +76,6 @@ public class WaveManager : MonoBehaviour
         if (waveCounterPanel != null) waveCounterPanel.SetActive(false);
         if (spawner != null) spawner.DetenerGeneracion();
 
-        // Anuncio grande con marco de piedra
         if (waveAnnouncementText != null && waveAnnouncementPanel != null)
         {
             waveAnnouncementText.text = $"OLEADA {currentWave}";
@@ -109,6 +119,11 @@ public class WaveManager : MonoBehaviour
 
     public void OnEnemyKilled()
     {
+        if (PersistenciaProgresoNivel.Instancia != null)
+        {
+            PersistenciaProgresoNivel.Instancia.RegistrarEnemigoDerrotado();
+        }
+
         if (!waveActive) return;
 
         defeatedEnemies++;
@@ -129,33 +144,86 @@ public class WaveManager : MonoBehaviour
             }
         }
     }
-
     private void MostrarVentanaVictoria()
     {
-        Debug.Log("¡Nivel 1 Completado!");
+        if (transicionandoNivel) return;
+        transicionandoNivel = true;
+
+        Debug.Log("¡Nivel Completado!");
 
         if (spawner != null) spawner.DetenerGeneracion();
         if (waveCounterPanel != null) waveCounterPanel.SetActive(false);
 
-        // Mostrar la UI de victoria y pausar el juego
+        if (PersistenciaProgresoNivel.Instancia != null)
+        {
+            PersistenciaProgresoNivel.Instancia.GuardarEstadoActual();
+        }
+
+        string escenaActual = SceneManager.GetActiveScene().name;
+        bool esUltimaEscena = esNivelFinal
+            || escenaActual.Contains("Nivel2")
+            || string.IsNullOrEmpty(nombreSiguienteEscena)
+            || escenaActual == nombreSiguienteEscena
+            || !Application.CanStreamedLevelBeLoaded(nombreSiguienteEscena);
+
+        if (esUltimaEscena)
+        {
+            if (pantallaFinalManager == null)
+            {
+                pantallaFinalManager = FindFirstObjectByType<PantallaFinalManager>(FindObjectsInactive.Include);
+            }
+
+            if (pantallaFinalManager != null)
+            {
+                pantallaFinalManager.gameObject.SetActive(true);
+                pantallaFinalManager.MostrarPantallaFinal();
+                return;
+            }
+            else
+            {
+                Debug.LogWarning("[WaveManager] Es nivel final, pero no se encontró PantallaFinalManager en la escena.");
+            }
+        }
+
+        if (pasarDirectoAlSiguienteNivel)
+        {
+            StartCoroutine(CargarSiguienteEscenaDirecto());
+            return;
+        }
+
         if (nivelCompletadoPanel != null)
         {
             nivelCompletadoPanel.SetActive(true);
         }
-        
-        Time.timeScale = 0f; // Pausa el juego para que no sigan ocurriendo cosas en el fondo
+
+        Time.timeScale = 0f;
     }
 
-    // Funciones públicas que se asignan a los Botones de la UI
+    private IEnumerator CargarSiguienteEscenaDirecto()
+    {
+        if (retrasoCambioNivel > 0f)
+        {
+            yield return new WaitForSeconds(retrasoCambioNivel);
+        }
+
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(nombreSiguienteEscena);
+    }
+
     public void BotonSiguienteNivel()
     {
-        Time.timeScale = 1f; // Reanudar el tiempo antes de cargar
+        if (PersistenciaProgresoNivel.Instancia != null)
+        {
+            PersistenciaProgresoNivel.Instancia.GuardarEstadoActual();
+        }
+
+        Time.timeScale = 1f;
         SceneManager.LoadScene(nombreSiguienteEscena);
     }
 
     public void BotonRegresarMenu()
     {
-        Time.timeScale = 1f; // Reanudar el tiempo antes de cargar
+        Time.timeScale = 1f;
         SceneManager.LoadScene(nombreMenuPrincipal);
     }
 

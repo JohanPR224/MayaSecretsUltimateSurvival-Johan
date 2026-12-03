@@ -14,7 +14,6 @@ public class ExperienceSystem : MonoBehaviour
 
     void Start()
     {
-        // Reinicia la experiencia actual al arrancar la partida
         currentExp = 0;
         ActualizarUI();
     }
@@ -23,7 +22,6 @@ public class ExperienceSystem : MonoBehaviour
     {
         currentExp += amount;
 
-        // Si llena la barra y sube de nivel
         while (currentExp >= expToNextLevel)
         {
             SubirNivel();
@@ -38,6 +36,11 @@ public class ExperienceSystem : MonoBehaviour
         currentLevel++;
         expToNextLevel = Mathf.RoundToInt(expToNextLevel * expGrowthMultiplier);
         Debug.Log("¡Subiste de nivel! Nivel actual: " + currentLevel);
+    }
+
+    public void RefrescarUI()
+    {
+        ActualizarUI();
     }
 
     private void ActualizarUI()

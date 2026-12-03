@@ -65,14 +65,12 @@ public class PlayerHealth : MonoBehaviour
         currentHealth -= damage;
         invulnerabilityTimer = invulnerabilityDuration;
 
-        // 1. Reproducción directa desde el Player (infalible)
         if (clipDanoDirecto != null && playerAudioSource != null)
         {
             float vol = PlayerPrefs.GetFloat("SFXVolume", 0.8f);
             playerAudioSource.volume = vol > 0.01f ? vol : 0.8f;
             playerAudioSource.PlayOneShot(clipDanoDirecto);
         }
-        // 2. Si no se asignó directo, usa LevelAudioManager
         else if (LevelAudioManager.Instance != null)
         {
             LevelAudioManager.Instance.ReproducirDanoJugador();
@@ -110,7 +108,7 @@ public class PlayerHealth : MonoBehaviour
 
         if (hpFillImage != null)
         {
-            hpFillImage.fillAmount = currentHealth / maxHealth;
+            hpFillImage.fillAmount = maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 0f;
         }
 
         if (healthSlider != null)
@@ -118,6 +116,14 @@ public class PlayerHealth : MonoBehaviour
             healthSlider.maxValue = maxHealth;
             healthSlider.value = currentHealth;
         }
+    }
+
+    public void SetEstadoVida(float actual, float maxima)
+    {
+        maxHealth = maxima > 0f ? maxima : 100f;
+        currentHealth = Mathf.Clamp(actual, 0f, maxHealth);
+        isDead = currentHealth <= 0f;
+        ActualizarInterfazUI();
     }
 
     private void Die()

@@ -17,6 +17,15 @@ public class ExperienceManager : MonoBehaviour
 
     void Start()
     {
+        if (expFillImage == null)
+        {
+            GameObject barraEXP = GameObject.Find("EXP_Fill");
+            if (barraEXP != null)
+            {
+                expFillImage = barraEXP.GetComponent<Image>();
+            }
+        }
+
         ActualizarInterfaz();
     }
 
@@ -34,34 +43,47 @@ public class ExperienceManager : MonoBehaviour
     }
 
     private void SubirDeNivel()
-{
-    nivelActual++;
-    expActual -= expParaSubirNivel; // O resetea expActual = 0 según tu lógica
-    expParaSubirNivel = Mathf.RoundToInt(expParaSubirNivel * multiplicadorExpPorNivel);
-
-    Debug.Log($"¡Nivel Subido! Nivel actual: {nivelActual}");
-
-    // Disparar la pantalla de selección y congelar el juego
-    LevelUpManager levelUpUI = FindFirstObjectByType<LevelUpManager>();
-    if (levelUpUI != null)
     {
-        levelUpUI.MostrarPantallaSeleccion();
+        nivelActual++;
+        expParaSubirNivel = Mathf.RoundToInt(expParaSubirNivel * multiplicadorExpPorNivel);
+
+        Debug.Log($"¡Nivel Subido! Nivel actual: {nivelActual}");
+
+        LevelUpManager levelUpUI = FindFirstObjectByType<LevelUpManager>();
+        if (levelUpUI != null)
+        {
+            levelUpUI.MostrarPantallaSeleccion();
+        }
+        else
+        {
+            Debug.LogWarning("No se encontró el 'LevelUpManager' en la escena.");
+        }
     }
-    else
+
+    public void SetEstadoExperiencia(int nivel, int exp, int expNecesaria)
     {
-        Debug.LogWarning("No se encontró el 'LevelUpManager' en la escena.");
+        nivelActual = nivel;
+        expActual = exp;
+        expParaSubirNivel = expNecesaria;
+        ActualizarInterfaz();
     }
-}
 
     private void ActualizarInterfaz()
     {
-        // Actualizar llenado mediante la imagen en la ranura de piedra
-        if (expFillImage != null)
+        if (expFillImage == null)
         {
-            expFillImage.fillAmount = (float)expActual / expParaSubirNivel;
+            GameObject barraEXP = GameObject.Find("EXP_Fill");
+            if (barraEXP != null)
+            {
+                expFillImage = barraEXP.GetComponent<Image>();
+            }
         }
 
-        // Compatibilidad en caso de seguir usando un Slider convencional
+        if (expFillImage != null)
+        {
+            expFillImage.fillAmount = expParaSubirNivel > 0 ? Mathf.Clamp01((float)expActual / expParaSubirNivel) : 0f;
+        }
+
         if (expSlider != null)
         {
             expSlider.maxValue = expParaSubirNivel;
@@ -70,4 +92,6 @@ public class ExperienceManager : MonoBehaviour
     }
 
     public int GetNivelActual() => nivelActual;
+    public int GetExpActual() => expActual;
+    public int GetExpParaSubirNivel() => expParaSubirNivel;
 }

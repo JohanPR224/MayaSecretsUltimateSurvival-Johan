@@ -38,6 +38,8 @@ public class HabilidadTransformacion2D : MonoBehaviour
         Debug.Log("¡Dash (Traslación) desbloqueado!");
     }
 
+    public bool EstaDashDesbloqueado() => dashDesbloqueado;
+
     private IEnumerator EjecutarDashConCooldown()
     {
         canDash = false;

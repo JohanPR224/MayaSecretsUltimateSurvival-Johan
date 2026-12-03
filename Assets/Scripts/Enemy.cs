@@ -11,6 +11,7 @@ public class Enemy : MonoBehaviour
     [Header("Efectos Visuales")]
     [SerializeField] private Color hitColor = Color.red;
     [SerializeField] private float flashDuration = 0.1f;
+
     [Header("Recompensas")]
     [SerializeField] private GameObject expDropPrefab;
 
@@ -46,16 +47,16 @@ public class Enemy : MonoBehaviour
 
     // --- DETECCIÓN DE DAÑO A BALAM ---
     private void OnTriggerStay2D(Collider2D other)
-{
-    if (other.CompareTag("Player") || other.GetComponent<PlayerController>() != null)
     {
-        PlayerHealth playerHealth = other.GetComponent<PlayerHealth>();
-        if (playerHealth != null)
+        if (other.CompareTag("Player") || other.GetComponent<PlayerController>() != null)
         {
-            playerHealth.TakeDamage(damage);
+            PlayerHealth playerHealth = other.GetComponent<PlayerHealth>();
+            if (playerHealth != null)
+            {
+                playerHealth.TakeDamage(damage);
+            }
         }
     }
-}
 
     public void TakeDamage(float amount)
     {
@@ -94,11 +95,15 @@ public class Enemy : MonoBehaviour
             Instantiate(expDropPrefab, transform.position, Quaternion.identity);
         }
 
-        // Notificar a WaveManager
+        // Notificar a WaveManager y garantizar el registro en PersistenciaProgresoNivel
         WaveManager waveManager = FindFirstObjectByType<WaveManager>();
         if (waveManager != null)
         {
             waveManager.OnEnemyKilled();
+        }
+        else if (PersistenciaProgresoNivel.Instancia != null)
+        {
+            PersistenciaProgresoNivel.Instancia.RegistrarEnemigoDerrotado();
         }
 
         Destroy(gameObject);

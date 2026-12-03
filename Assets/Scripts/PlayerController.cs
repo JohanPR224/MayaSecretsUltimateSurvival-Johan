@@ -52,20 +52,24 @@ public class PlayerController : MonoBehaviour
     {
         currentHealth = maxHealth;
 
-        if (healthSlider != null)
+        if (hpFillImage == null)
         {
-            healthSlider.maxValue = maxHealth;
-            healthSlider.value = currentHealth;
+            GameObject barraUI = GameObject.Find("HP_Fill");
+            if (barraUI != null)
+            {
+                hpFillImage = barraUI.GetComponent<Image>();
+            }
         }
+
+        ActualizarSaludUI();
 
         gameOverManager = FindFirstObjectByType<GameOverManager>();
     }
 
-   void Update()
+    void Update()
     {
         if (isDead) return;
 
-        // 1. Captura de teclas de movimiento personalizadas o respaldo WASD
         float x = 0f;
         float y = 0f;
 
@@ -84,7 +88,6 @@ public class PlayerController : MonoBehaviour
 
         moveInput = new Vector2(x, y).normalized;
 
-        // 2. Volteo de sprite horizontal según dirección
         if (moveInput.x > 0.01f && spriteRenderer != null)
         {
             spriteRenderer.flipX = false;
@@ -94,34 +97,26 @@ public class PlayerController : MonoBehaviour
             spriteRenderer.flipX = true;
         }
 
-        // 3. Disparo con Clic Izquierdo o Barra Espaciadora
         if ((Input.GetButton("Fire1") || Input.GetKey(KeyCode.Space)) && Time.time >= nextFireTime)
         {
             DispararLanza();
         }
 
-        // 4. Temporizador de invulnerabilidad
         if (invulnerabilityTimer > 0f)
         {
             invulnerabilityTimer -= Time.deltaTime;
         }
     }
+
     void FixedUpdate()
     {
         if (isDead) return;
 
-        // Aplicación del movimiento sobre el Rigidbody2D
         if (rb != null)
         {
             rb.linearVelocity = moveInput * moveSpeed;
         }
     }
-
-    private Vector2 lastFacingDirection = Vector2.right;
-
-    // En Update(), actualiza hacia dónde mira el jugador:
-    // (Añade esto justo debajo de donde lees moveInput):
-    // if (moveInput.sqrMagnitude > 0.01f) lastFacingDirection = moveInput;
 
     private void DispararLanza()
     {
@@ -129,20 +124,15 @@ public class PlayerController : MonoBehaviour
 
         if (lanzaPrefab != null)
         {
-            // Posición de salida de la lanza (FirePoint si existe, si no, el Player)
             Vector3 spawnPos = firePoint != null ? firePoint.position : transform.position;
 
-            // 1. Obtener la posición del ratón en coordenadas del mundo 2D
             Vector3 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
             mousePos.z = 0f;
 
-            // 2. Calcular la dirección desde el punto de disparo hacia el ratón
             Vector2 direccionDisparo = (mousePos - spawnPos).normalized;
 
-            // 3. Instanciar la lanza
             GameObject lanzaObj = Instantiate(lanzaPrefab, spawnPos, Quaternion.identity);
 
-            // 4. Inicializar con la dirección calculada hacia el cursor
             Proyectil proyectilScript = lanzaObj.GetComponent<Proyectil>();
             if (proyectilScript != null)
             {
@@ -150,19 +140,18 @@ public class PlayerController : MonoBehaviour
             }
         }
     }
+
     public void TakeDamage(float amount)
     {
         if (isDead || invulnerabilityTimer > 0f) return;
 
         invulnerabilityTimer = invulnerabilityDuration;
 
-        // Reproducir sonido de daño al jugador
         if (LevelAudioManager.Instance != null)
         {
             LevelAudioManager.Instance.ReproducirDanoJugador();
         }
 
-        // Disparar sacudida de pantalla
         if (CameraFollow.Instance != null)
         {
             CameraFollow.Instance.TriggerShake(shakeDuration, shakeMagnitude);
@@ -171,24 +160,8 @@ public class PlayerController : MonoBehaviour
         currentHealth -= amount;
         if (currentHealth < 0f) currentHealth = 0f;
 
-        // 1. Actualizar barra antigua (Slider) si sigue presente
-        if (healthSlider != null)
-        {
-            healthSlider.value = currentHealth;
+        ActualizarSaludUI();
 
-            if (healthSlider.fillRect != null)
-            {
-                healthSlider.fillRect.gameObject.SetActive(currentHealth > 0f);
-            }
-        }
-
-        // 2. Actualizar franja roja en el marco de piedra maya
-        if (hpFillImage != null)
-        {
-            hpFillImage.fillAmount = currentHealth / maxHealth;
-        }
-
-        // Parpadeo rojo visual
         if (spriteRenderer != null)
         {
             if (flashCoroutine != null) StopCoroutine(flashCoroutine);
@@ -214,15 +187,42 @@ public class PlayerController : MonoBehaviour
         if (isDead) return;
 
         currentHealth = Mathf.Min(currentHealth + amount, maxHealth);
+        ActualizarSaludUI();
+    }
+
+    public void SetEstadoVida(float actual, float maxima)
+    {
+        maxHealth = maxima > 0f ? maxima : 100f;
+        currentHealth = Mathf.Clamp(actual, 0f, maxHealth);
+        isDead = currentHealth <= 0f;
+        ActualizarSaludUI();
+    }
+
+    private void ActualizarSaludUI()
+    {
+        if (hpFillImage == null)
+        {
+            GameObject barraUI = GameObject.Find("HP_Fill");
+            if (barraUI != null)
+            {
+                hpFillImage = barraUI.GetComponent<Image>();
+            }
+        }
 
         if (healthSlider != null)
         {
+            healthSlider.maxValue = maxHealth;
             healthSlider.value = currentHealth;
 
             if (healthSlider.fillRect != null)
             {
-                healthSlider.fillRect.gameObject.SetActive(true);
+                healthSlider.fillRect.gameObject.SetActive(currentHealth > 0f);
             }
+        }
+
+        if (hpFillImage != null)
+        {
+            hpFillImage.fillAmount = maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 0f;
         }
     }
 
@@ -237,11 +237,9 @@ public class PlayerController : MonoBehaviour
             rb.linearVelocity = Vector2.zero;
         }
 
-        // Desactivar movimiento del script secundario si existe
         PlayerMovement pm = GetComponent<PlayerMovement>();
         if (pm != null) pm.enabled = false;
 
-        // Activar pantalla de Game Over
         if (gameOverManager != null)
         {
             gameOverManager.ActivarGameOver();
