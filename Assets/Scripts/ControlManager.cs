@@ -1,12 +1,10 @@
 using System;
-using System.Collections;
 using UnityEngine;
-using UnityEngine.UI;
 using TMPro;
 
 public class ControlManager : MonoBehaviour
 {
-    public static ControlManager Instance;
+    public static ControlManager Instance { get; private set; }
 
     // Acciones y sus teclas asignadas
     public KeyCode Arriba { get; private set; }
@@ -28,6 +26,7 @@ public class ControlManager : MonoBehaviour
 
     private bool esperandoTecla = false;
     private string accionActual = "";
+    private int frameInicioEspera = -1;
 
     private void Awake()
     {
@@ -37,8 +36,13 @@ public class ControlManager : MonoBehaviour
             DontDestroyOnLoad(gameObject);
             CargarControles();
         }
-        else
+        else if (Instance != this)
         {
+            // Si la nueva escena trae referencias de UI asignadas, actualizamos las del Singleton activo
+            Instance.AsignarReferenciasUI(
+                txtArriba, txtAbajo, txtIzquierda, txtDerecha,
+                txtAtacar, txtInteractuar, txtDash
+            );
             Destroy(gameObject);
         }
     }
@@ -48,15 +52,30 @@ public class ControlManager : MonoBehaviour
         ActualizarTextosUI();
     }
 
+    public void AsignarReferenciasUI(
+        TMP_Text arriba, TMP_Text abajo, TMP_Text izquierda, TMP_Text derecha,
+        TMP_Text atacar, TMP_Text interactuar, TMP_Text dash)
+    {
+        if (arriba != null) txtArriba = arriba;
+        if (abajo != null) txtAbajo = abajo;
+        if (izquierda != null) txtIzquierda = izquierda;
+        if (derecha != null) txtDerecha = derecha;
+        if (atacar != null) txtAtacar = atacar;
+        if (interactuar != null) txtInteractuar = interactuar;
+        if (dash != null) txtDash = dash;
+
+        ActualizarTextosUI();
+    }
+
     private void CargarControles()
     {
-        Arriba = (KeyCode)System.Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Arriba", "W"));
-        Abajo = (KeyCode)System.Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Abajo", "S"));
-        Izquierda = (KeyCode)System.Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Izquierda", "A"));
-        Derecha = (KeyCode)System.Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Derecha", "D"));
-        Atacar = (KeyCode)System.Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Atacar", "Space"));
-        Interactuar = (KeyCode)System.Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Interactuar", "E"));
-        Dash = (KeyCode)System.Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Dash", "LeftShift"));
+        Arriba = (KeyCode)Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Arriba", "W"));
+        Abajo = (KeyCode)Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Abajo", "S"));
+        Izquierda = (KeyCode)Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Izquierda", "A"));
+        Derecha = (KeyCode)Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Derecha", "D"));
+        Atacar = (KeyCode)Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Atacar", "Space"));
+        Interactuar = (KeyCode)Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Interactuar", "E"));
+        Dash = (KeyCode)Enum.Parse(typeof(KeyCode), PlayerPrefs.GetString("Key_Dash", "LeftShift"));
     }
 
     public void IniciarReasignacion(string nombreAccion)
@@ -65,25 +84,38 @@ public class ControlManager : MonoBehaviour
         {
             accionActual = nombreAccion;
             esperandoTecla = true;
+            frameInicioEspera = Time.frameCount;
             MostrarTextoEsperando(nombreAccion);
         }
     }
 
     private void Update()
     {
-        if (esperandoTecla)
-        {
-            foreach (KeyCode kcode in Enum.GetValues(typeof(KeyCode)))
-            {
-                if (Input.GetKeyDown(kcode))
-                {
-                    if (kcode.ToString().Contains("Mouse")) return;
+        if (!esperandoTecla) return;
 
-                    AsignarNuevaTecla(accionActual, kcode);
-                    esperandoTecla = false;
-                    ActualizarTextosUI();
-                    break;
-                }
+        // Evita capturar la misma pulsación del frame en que se abrió la reasignación
+        if (Time.frameCount <= frameInicioEspera) return;
+
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            esperandoTecla = false;
+            accionActual = "";
+            ActualizarTextosUI();
+            return;
+        }
+
+        foreach (KeyCode kcode in Enum.GetValues(typeof(KeyCode)))
+        {
+            if (Input.GetKeyDown(kcode))
+            {
+                string nombreKey = kcode.ToString();
+                if (nombreKey.Contains("Mouse") || nombreKey.Contains("Joystick")) continue;
+
+                AsignarNuevaTecla(accionActual, kcode);
+                esperandoTecla = false;
+                accionActual = "";
+                ActualizarTextosUI();
+                break;
             }
         }
     }
@@ -138,6 +170,7 @@ public class ControlManager : MonoBehaviour
         PlayerPrefs.DeleteKey("Key_Atacar");
         PlayerPrefs.DeleteKey("Key_Interactuar");
         PlayerPrefs.DeleteKey("Key_Dash");
+        PlayerPrefs.Save();
         CargarControles();
         ActualizarTextosUI();
     }

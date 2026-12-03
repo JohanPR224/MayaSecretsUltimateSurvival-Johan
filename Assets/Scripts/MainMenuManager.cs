@@ -8,11 +8,14 @@ public class MainMenuManager : MonoBehaviour
     [Header("Pantallas del Menú")]
     [SerializeField] private GameObject pressStartScreen;
     [SerializeField] private GameObject menuOptionsScreen;
-    [SerializeField] private GameObject panelOpciones;
+    [SerializeField] private GameObject panelAudio;     // Tu Panel_Opciones (SFX y Música)
+    [SerializeField] private GameObject panelControles; // Tu Panel_Controles
+    [SerializeField] private GameObject panelCreditos;  // Opcional: tu Panel_Creditos
 
     [Header("Botones Principales")]
     [SerializeField] private Button btnJugar;
-    [SerializeField] private Button btnOpciones;
+    [SerializeField] private Button btnControles;
+    [SerializeField] private Button btnAudio;
     [SerializeField] private Button btnCreditos;
     [SerializeField] private Button btnSalir;
 
@@ -23,7 +26,7 @@ public class MainMenuManager : MonoBehaviour
     [Header("Configuración de Escena")]
     [SerializeField] private string gameSceneName = "Nivel1";
 
-    [Header("Ajustes de Audio (Opciones)")]
+    [Header("Ajustes de Audio")]
     [SerializeField] private Slider sliderMusica;
     [SerializeField] private Slider sliderSFX;
     [SerializeField] private AudioSource musicAudioSource;
@@ -36,14 +39,16 @@ public class MainMenuManager : MonoBehaviour
 
     void Awake()
     {
-        menuButtons = new Button[] { btnJugar, btnOpciones, btnCreditos, btnSalir };
+        menuButtons = new Button[] { btnJugar, btnControles, btnAudio, btnCreditos, btnSalir };
     }
 
     void Start()
     {
         if (pressStartScreen != null) pressStartScreen.SetActive(true);
         if (menuOptionsScreen != null) menuOptionsScreen.SetActive(false);
-        if (panelOpciones != null) panelOpciones.SetActive(false);
+        if (panelAudio != null) panelAudio.SetActive(false);
+        if (panelControles != null) panelControles.SetActive(false);
+        if (panelCreditos != null) panelCreditos.SetActive(false);
 
         if (daggerPointer != null)
         {
@@ -68,23 +73,19 @@ public class MainMenuManager : MonoBehaviour
         // 2. Navegación en el menú principal
         if (isInMenuButtons && !isInSubPanel)
         {
-            // Movimiento hacia abajo
             if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S))
             {
                 CambiarSeleccion(1);
             }
-            // Movimiento hacia arriba
             else if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W))
             {
                 CambiarSeleccion(-1);
             }
-            // Confirmar selección
             else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
             {
                 EjecutarBotonSeleccionado();
             }
 
-            // Sincronizar si el usuario selecciona con el mouse o con la navegación interna de Unity
             if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null)
             {
                 for (int i = 0; i < menuButtons.Length; i++)
@@ -102,7 +103,7 @@ public class MainMenuManager : MonoBehaviour
             }
         }
 
-        // 3. Regresar con Escape
+        // 3. Regresar con Escape desde cualquier subpanel
         if (isInSubPanel && Input.GetKeyDown(KeyCode.Escape))
         {
             VolverAlMenu();
@@ -114,21 +115,27 @@ public class MainMenuManager : MonoBehaviour
         isInMenuButtons = true;
         isInSubPanel = false;
 
+        OcultarSubPaneles();
         if (pressStartScreen != null) pressStartScreen.SetActive(false);
         if (menuOptionsScreen != null) menuOptionsScreen.SetActive(true);
-        if (panelOpciones != null) panelOpciones.SetActive(false);
 
         currentSelectedIndex = 0;
         SeleccionarBoton(0);
     }
 
-    public void AbrirOpciones()
+    public void AbrirControles()
     {
         isInMenuButtons = false;
         isInSubPanel = true;
 
+        OcultarSubPaneles();
         if (menuOptionsScreen != null) menuOptionsScreen.SetActive(false);
-        if (panelOpciones != null) panelOpciones.SetActive(true);
+        if (panelControles != null) panelControles.SetActive(true);
+
+        if (ControlManager.Instance != null)
+        {
+            ControlManager.Instance.ActualizarTextosUI();
+        }
 
         if (daggerPointer != null)
         {
@@ -136,16 +143,55 @@ public class MainMenuManager : MonoBehaviour
         }
     }
 
+    public void AbrirAudio()
+    {
+        isInMenuButtons = false;
+        isInSubPanel = true;
+
+        OcultarSubPaneles();
+        if (menuOptionsScreen != null) menuOptionsScreen.SetActive(false);
+        if (panelAudio != null) panelAudio.SetActive(true);
+
+        if (daggerPointer != null)
+        {
+            daggerPointer.gameObject.SetActive(false);
+        }
+    }
+
+    public void AbrirCreditos()
+    {
+        isInMenuButtons = false;
+        isInSubPanel = true;
+
+        OcultarSubPaneles();
+        if (menuOptionsScreen != null) menuOptionsScreen.SetActive(false);
+        if (panelCreditos != null) panelCreditos.SetActive(true);
+
+        if (daggerPointer != null)
+        {
+            daggerPointer.gameObject.SetActive(false);
+        }
+
+        Debug.Log("Créditos seleccionados");
+    }
+
     public void VolverAlMenu()
     {
         isInMenuButtons = true;
         isInSubPanel = false;
 
-        if (panelOpciones != null) panelOpciones.SetActive(false);
+        OcultarSubPaneles();
         if (menuOptionsScreen != null) menuOptionsScreen.SetActive(true);
 
         PlayerPrefs.Save();
-        SeleccionarBoton(1); // Deja la daga en 'Opciones' al volver
+        SeleccionarBoton(1);
+    }
+
+    private void OcultarSubPaneles()
+    {
+        if (panelAudio != null) panelAudio.SetActive(false);
+        if (panelControles != null) panelControles.SetActive(false);
+        if (panelCreditos != null) panelCreditos.SetActive(false);
     }
 
     public void Jugar()
@@ -160,11 +206,6 @@ public class MainMenuManager : MonoBehaviour
         #else
         Application.Quit();
         #endif
-    }
-
-    public void AbrirCreditos()
-    {
-        Debug.Log("Créditos seleccionados");
     }
 
     private void CambiarSeleccion(int direccion)
