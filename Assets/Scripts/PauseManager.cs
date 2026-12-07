@@ -21,6 +21,13 @@ public class PauseManager : MonoBehaviour
     [SerializeField] private Button botonVolverDesdeControles;
     [SerializeField] private Button botonVolverDesdeAudio;
 
+    [Header("Ajustes de Audio en Pausa")]
+    [SerializeField] private Slider sliderMusicaPausa;
+    [SerializeField] private Slider sliderSFXPausa;
+    [SerializeField] private AudioSource[] fuentesMusica;
+    [SerializeField] private AudioSource[] fuentesSFX;
+    [SerializeField] private float pasoVolumenBoton = 0.1f;
+
     [Header("Textos de Teclas en Panel de Pausa")]
     [SerializeField] private TMP_Text txtArribaPausa;
     [SerializeField] private TMP_Text txtAbajoPausa;
@@ -41,6 +48,7 @@ public class PauseManager : MonoBehaviour
 
     private bool estaPausado = false;
     private bool enSubpanel = false;
+    private bool cargandoSliders = false;
 
     private void Awake()
     {
@@ -87,6 +95,13 @@ public class PauseManager : MonoBehaviour
             botonVolverDesdeAudio.onClick.RemoveAllListeners();
             botonVolverDesdeAudio.onClick.AddListener(VolverAPausaPrincipal);
         }
+
+        ConfigurarSlidersAudio();
+    }
+
+    private void Start()
+    {
+        SincronizarValoresAudio();
     }
 
     private void Update()
@@ -108,6 +123,121 @@ public class PauseManager : MonoBehaviour
             {
                 ReanudarJuego();
             }
+        }
+    }
+
+    private void ConfigurarSlidersAudio()
+    {
+        if (sliderMusicaPausa != null)
+        {
+            sliderMusicaPausa.minValue = 0f;
+            sliderMusicaPausa.maxValue = 1f;
+            sliderMusicaPausa.onValueChanged.RemoveAllListeners();
+            sliderMusicaPausa.onValueChanged.AddListener(EstablecerVolumenMusica);
+        }
+
+        if (sliderSFXPausa != null)
+        {
+            sliderSFXPausa.minValue = 0f;
+            sliderSFXPausa.maxValue = 1f;
+            sliderSFXPausa.onValueChanged.RemoveAllListeners();
+            sliderSFXPausa.onValueChanged.AddListener(EstablecerVolumenSFX);
+        }
+    }
+
+    public void SincronizarValoresAudio()
+    {
+        float volMusica = PlayerPrefs.GetFloat("MusicVolume", 0.8f);
+        float volSFX = PlayerPrefs.GetFloat("SFXVolume", 0.8f);
+
+        cargandoSliders = true;
+        if (sliderMusicaPausa != null) sliderMusicaPausa.value = volMusica;
+        if (sliderSFXPausa != null) sliderSFXPausa.value = volSFX;
+        cargandoSliders = false;
+
+        AplicarVolumenMusica(volMusica);
+        AplicarVolumenSFX(volSFX);
+    }
+
+    public void EstablecerVolumenMusica(float volumen)
+    {
+        if (cargandoSliders) return;
+        float valorClamp = Mathf.Clamp01(volumen);
+        PlayerPrefs.SetFloat("MusicVolume", valorClamp);
+        AplicarVolumenMusica(valorClamp);
+    }
+
+    public void EstablecerVolumenSFX(float volumen)
+    {
+        if (cargandoSliders) return;
+        float valorClamp = Mathf.Clamp01(volumen);
+        PlayerPrefs.SetFloat("SFXVolume", valorClamp);
+        AplicarVolumenSFX(valorClamp);
+    }
+
+    public void SubirMusica()
+    {
+        float actual = PlayerPrefs.GetFloat("MusicVolume", 0.8f);
+        float nuevo = Mathf.Clamp01(actual + pasoVolumenBoton);
+        if (sliderMusicaPausa != null) sliderMusicaPausa.value = nuevo;
+        else EstablecerVolumenMusica(nuevo);
+    }
+
+    public void BajarMusica()
+    {
+        float actual = PlayerPrefs.GetFloat("MusicVolume", 0.8f);
+        float nuevo = Mathf.Clamp01(actual - pasoVolumenBoton);
+        if (sliderMusicaPausa != null) sliderMusicaPausa.value = nuevo;
+        else EstablecerVolumenMusica(nuevo);
+    }
+
+    public void SubirSFX()
+    {
+        float actual = PlayerPrefs.GetFloat("SFXVolume", 0.8f);
+        float nuevo = Mathf.Clamp01(actual + pasoVolumenBoton);
+        if (sliderSFXPausa != null) sliderSFXPausa.value = nuevo;
+        else EstablecerVolumenSFX(nuevo);
+    }
+
+    public void BajarSFX()
+    {
+        float actual = PlayerPrefs.GetFloat("SFXVolume", 0.8f);
+        float nuevo = Mathf.Clamp01(actual - pasoVolumenBoton);
+        if (sliderSFXPausa != null) sliderSFXPausa.value = nuevo;
+        else EstablecerVolumenSFX(nuevo);
+    }
+
+    private void AplicarVolumenMusica(float volumen)
+    {
+        if (fuentesMusica != null)
+        {
+            foreach (AudioSource fuente in fuentesMusica)
+            {
+                if (fuente != null) fuente.volume = volumen;
+            }
+        }
+
+        LevelAudioManager levelAudio = FindFirstObjectByType<LevelAudioManager>();
+        if (levelAudio != null)
+        {
+            levelAudio.SendMessage("SetMusicVolume", volumen, SendMessageOptions.DontRequireReceiver);
+        }
+    }
+
+    private void AplicarVolumenSFX(float volumen)
+    {
+        if (fuentesSFX != null)
+        {
+            foreach (AudioSource fuente in fuentesSFX)
+            {
+                if (fuente != null) fuente.volume = volumen;
+            }
+        }
+
+        LevelAudioManager levelAudio = FindFirstObjectByType<LevelAudioManager>();
+        if (levelAudio != null)
+        {
+            levelAudio.SendMessage("SetSFXVolume", volumen, SendMessageOptions.DontRequireReceiver);
         }
     }
 
@@ -135,6 +265,7 @@ public class PauseManager : MonoBehaviour
     {
         estaPausado = false;
         enSubpanel = false;
+        PlayerPrefs.Save();
         OcultarTodo();
         Time.timeScale = 1f;
     }
@@ -189,6 +320,8 @@ public class PauseManager : MonoBehaviour
         if (panelPausaPrincipal != null) panelPausaPrincipal.SetActive(false);
         if (panelControlesPausa != null) panelControlesPausa.SetActive(false);
         if (panelAudioPausa != null) panelAudioPausa.SetActive(true);
+
+        SincronizarValoresAudio();
     }
 
     public void VolverAPausaPrincipal()
@@ -208,6 +341,7 @@ public class PauseManager : MonoBehaviour
         Time.timeScale = 1f;
         estaPausado = false;
         enSubpanel = false;
+        PlayerPrefs.Save();
         OcultarTodo();
 
         if (PersistenciaProgresoNivel.Instancia != null)
@@ -227,6 +361,7 @@ public class PauseManager : MonoBehaviour
         Time.timeScale = 1f;
         estaPausado = false;
         enSubpanel = false;
+        PlayerPrefs.Save();
         OcultarTodo();
 
         if (PersistenciaProgresoNivel.Instancia != null)

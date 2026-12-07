@@ -548,7 +548,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.13333334, g: 0.54509807, b: 0.13333334, a: 1}
+  m_fontColor: {r: 0.23921569, g: 0.5882353, b: 0.23921569, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4697,8 +4697,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4280453922
-  m_fontColor: {r: 0.13333334, g: 0.54509807, b: 0.13333334, a: 1}
+    rgba: 4282226237
+  m_fontColor: {r: 0.23921569, g: 0.5882353, b: 0.23921569, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -9309,6 +9309,11 @@ MonoBehaviour:
   botonAbrirAudio: {fileID: 1821647271}
   botonVolverDesdeControles: {fileID: 1326206509}
   botonVolverDesdeAudio: {fileID: 95408785}
+  sliderMusicaPausa: {fileID: 0}
+  sliderSFXPausa: {fileID: 0}
+  fuentesMusica: []
+  fuentesSFX: []
+  pasoVolumenBoton: 0.1
   txtArribaPausa: {fileID: 998375168}
   txtAbajoPausa: {fileID: 770146031}
   txtIzquierdaPausa: {fileID: 1282195737}
