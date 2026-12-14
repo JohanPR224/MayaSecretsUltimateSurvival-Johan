@@ -6057,7 +6057,7 @@ MonoBehaviour:
   btnSalir: {fileID: 603118135}
   daggerPointer: {fileID: 347341066}
   pointerOffset: {x: -140, y: 0}
-  gameSceneName: Nivel1
+  gameSceneName: IntroVideo
   sliderMusica: {fileID: 345124333}
   sliderSFX: {fileID: 1393695419}
   musicAudioSource: {fileID: 520342101}

@@ -9,6 +9,12 @@ public class PlayerController : MonoBehaviour
     private Rigidbody2D rb;
     private Vector2 moveInput;
 
+    [Header("Visual / Animación")]
+    [SerializeField] private Animator anim;
+    [SerializeField] private Transform visualTransform;
+    [SerializeField] private string isWalkingParam = "IsWalking";
+    [SerializeField] private bool invertFlipX = false;
+
     [Header("Disparo / Lanzas")]
     [SerializeField] private GameObject lanzaPrefab;
     [SerializeField] private Transform firePoint;
@@ -33,6 +39,7 @@ public class PlayerController : MonoBehaviour
     private bool isDead = false;
     private float invulnerabilityTimer = 0f;
     private SpriteRenderer spriteRenderer;
+    private Renderer[] meshRenderers;
     private Color originalColor;
     private Coroutine flashCoroutine;
     private GameOverManager gameOverManager;
@@ -45,6 +52,15 @@ public class PlayerController : MonoBehaviour
         if (spriteRenderer != null)
         {
             originalColor = spriteRenderer.color;
+        }
+
+        if (visualTransform != null)
+        {
+            meshRenderers = visualTransform.GetComponentsInChildren<Renderer>(true);
+        }
+        else
+        {
+            meshRenderers = GetComponentsInChildren<Renderer>(true);
         }
     }
 
@@ -88,13 +104,29 @@ public class PlayerController : MonoBehaviour
 
         moveInput = new Vector2(x, y).normalized;
 
-        if (moveInput.x > 0.01f && spriteRenderer != null)
+        bool isWalking = moveInput.sqrMagnitude > 0.01f;
+
+        if (anim != null && !string.IsNullOrEmpty(isWalkingParam))
         {
-            spriteRenderer.flipX = false;
+            anim.SetBool(isWalkingParam, isWalking);
         }
-        else if (moveInput.x < -0.01f && spriteRenderer != null)
+
+        if (Mathf.Abs(moveInput.x) > 0.01f)
         {
-            spriteRenderer.flipX = true;
+            bool facingLeft = moveInput.x < 0f;
+            if (invertFlipX) facingLeft = !facingLeft;
+
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.flipX = facingLeft;
+            }
+
+            if (visualTransform != null)
+            {
+                Vector3 scale = visualTransform.localScale;
+                scale.x = facingLeft ? -Mathf.Abs(scale.x) : Mathf.Abs(scale.x);
+                visualTransform.localScale = scale;
+            }
         }
 
         if ((Input.GetButton("Fire1") || Input.GetKey(KeyCode.Space)) && Time.time >= nextFireTime)
@@ -162,7 +194,7 @@ public class PlayerController : MonoBehaviour
 
         ActualizarSaludUI();
 
-        if (spriteRenderer != null)
+        if (spriteRenderer != null || (meshRenderers != null && meshRenderers.Length > 0))
         {
             if (flashCoroutine != null) StopCoroutine(flashCoroutine);
             flashCoroutine = StartCoroutine(DamageFlash());
@@ -176,10 +208,53 @@ public class PlayerController : MonoBehaviour
 
     private IEnumerator DamageFlash()
     {
-        spriteRenderer.color = hitColor;
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.color = hitColor;
+        }
+
+        SetMeshTint(hitColor);
         yield return new WaitForSeconds(flashDuration);
-        spriteRenderer.color = originalColor;
+
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.color = originalColor;
+        }
+
+        ResetMeshTint();
         flashCoroutine = null;
+    }
+
+    private void SetMeshTint(Color color)
+    {
+        if (meshRenderers == null) return;
+        foreach (Renderer r in meshRenderers)
+        {
+            if (r == null || r is SpriteRenderer) continue;
+            foreach (Material mat in r.materials)
+            {
+                if (mat != null && mat.HasProperty("_Color"))
+                {
+                    mat.color = color;
+                }
+            }
+        }
+    }
+
+    private void ResetMeshTint()
+    {
+        if (meshRenderers == null) return;
+        foreach (Renderer r in meshRenderers)
+        {
+            if (r == null || r is SpriteRenderer) continue;
+            foreach (Material mat in r.materials)
+            {
+                if (mat != null && mat.HasProperty("_Color"))
+                {
+                    mat.color = Color.white;
+                }
+            }
+        }
     }
 
     public void Heal(float amount)
